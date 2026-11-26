@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#102b3f">
+<title>Ore & Straordinari</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{--navy:#102b3f;--blue:#1f6f8b;--mint:#d9f0e8;--bg:#f3f6f8;--ink:#172b3a;--muted:#687985;--line:#dce4e9;--white:#fff;--orange:#a95a17}
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header{background:var(--navy);color:white;padding:22px 18px 25px;border-radius:0 0 24px 24px} header h1{font-size:23px;margin:0 0 5px} header p{margin:0;color:#d3e0e7;font-size:13px}
+main{max-width:720px;margin:auto;padding:16px 14px 36px}.tabs{display:flex;gap:8px;margin:0 0 15px;overflow:auto}.tab{border:0;border-radius:99px;padding:10px 15px;background:#e3eaee;color:var(--ink);font-weight:650;white-space:nowrap}.tab.active{background:var(--navy);color:white}
+.panel{display:none}.panel.active{display:block}.card{background:white;border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:13px;box-shadow:0 3px 12px #102b3f08}.card h2{font-size:17px;margin:0 0 13px}.muted{color:var(--muted);font-size:13px}.clock{text-align:center;padding:19px 12px}.clock .time{font-size:38px;font-weight:750;letter-spacing:-1px}.clock .date{color:var(--muted);margin:4px 0 15px}.punch{border:0;background:#238b45;color:white;font-weight:750;font-size:18px;border-radius:15px;padding:17px 22px;width:100%;box-shadow:0 5px 0 #176632}.punch.out{background:#c0392b;box-shadow:0 5px 0 #922b21}.status{margin-top:13px;font-size:13px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{background:#f4f8fa;border-radius:13px;padding:12px}.stat b{display:block;font-size:22px;margin-top:4px}.stat span{font-size:12px;color:var(--muted)}
+label{display:block;font-size:13px;font-weight:650;margin:11px 0 6px}input,select,textarea{width:100%;font:inherit;border:1px solid #cbd7de;border-radius:10px;padding:11px;background:white;color:var(--ink)}textarea{min-height:76px;resize:vertical}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.primary,.secondary,.danger{border:0;border-radius:11px;padding:12px 15px;font-weight:700;margin-top:12px}.primary{background:var(--navy);color:white}.secondary{background:#e7eff3;color:var(--navy)}.danger{background:#fae9e5;color:#923e2d}.wide{width:100%}
+.item{border-top:1px solid var(--line);padding:11px 0;display:flex;justify-content:space-between;gap:12px;font-size:14px}.item:first-of-type{border-top:0}.item small{display:block;color:var(--muted);margin-top:3px}.item button{border:0;background:#fae9e5;color:#923e2d;border-radius:8px;padding:6px 9px;align-self:center}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:9px 5px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:650}.right{text-align:right}
+.report-title{display:flex;justify-content:space-between;align-items:center;gap:10px}.notice{background:#fff5e8;border-radius:11px;padding:11px;color:#80501e;font-size:12px;line-height:1.4}
+@media(min-width:600px){main{padding-top:22px}.grid{grid-template-columns:repeat(4,1fr)}}
+@media print{body{background:white}header,.tabs,.no-print,button{display:none!important}main{max-width:none;padding:0}.panel{display:none!important}#report{display:block!important}.card{box-shadow:none;border:0;padding:4px 0;break-inside:avoid}.report-title{margin-bottom:12px}table{font-size:11px}}
+ .recent-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.small{padding:7px 10px;font-size:13px}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><h1>Ore & Straordinari</h1><p>Presenze, assenze e riepilogo mensile</p></header>
+<main>
+<nav class="tabs no-print">
+<button class="tab active" data-tab="presenze">Presenze</button><button class="tab" data-tab="assenze">Ferie e assenze</button><button class="tab" data-tab="report">Report mensile</button><button class="tab" data-tab="impostazioni">Impostazioni</button>
+</nav>
+<section id="presenze" class="panel active">
+<div class="card clock">
+<div class="time" id="now">--:--:--</div><div class="date" id="today"></div>
+<button id="punch" class="punch">REGISTRA ENTRATA</button>
+<div class="status" id="punchStatus">Nessuna entrata aperta</div>
+</div>
+<div class="card"><h2>Riepilogo del mese</h2><div class="grid">
+<div class="stat"><span>Ore lavorate</span><b id="mWorked">0,00</b></div>
+<div class="stat"><span>Straordinario</span><b id="mOver">0,00</b></div>
+<div class="stat"><span>Ferie / permessi</span><b id="mLeave">0,00</b></div>
+<div class="stat"><span>Malattia</span><b id="mSick">0,00</b></div>
+</div></div>
+<div class="card"><h2>Inserisci una timbratura manuale</h2>
+<p class="muted">Puoi aggiungere anche entrata e uscita di giorni precedenti. Le ore saranno conteggiate nel mese della data scelta.</p>
+<label>Data</label><input id="manualDate" type="date">
+<div class="row"><div><label>Ora di entrata</label><input id="manualStart" type="time" value="08:00"></div><div><label>Ora di uscita</label><input id="manualEnd" type="time" value="17:00"></div></div>
+<button class="secondary wide" id="addManual">Aggiungi timbratura passata</button>
+</div>
+<div class="card"><h2>Timbrature registrate</h2><div id="recent"></div></div>
+<div class="card" id="editSessionCard" hidden>
+<h2>Modifica timbratura</h2>
+<input type="hidden" id="editSessionId">
+<label>Data</label><input id="editSessionDate" type="date">
+<div class="row"><div><label>Ora di entrata</label><input id="editSessionStart" type="time"></div><div><label>Ora di uscita</label><input id="editSessionEnd" type="time"></div></div>
+<p class="muted">Lascia vuota l'ora di uscita se la timbratura è ancora aperta. Entrate e uscite vengono arrotondate al quarto d’ora più vicino (a metà intervallo si arrotonda in avanti).</p>
+<div class="row"><button class="primary" id="saveSessionEdit">Salva modifiche</button><button class="secondary" id="cancelSessionEdit">Annulla</button></div>
+</div>
+</section>
+<section id="assenze" class="panel">
+<div class="card"><h2>Registra ferie, permesso o malattia</h2>
+<label>Tipo</label><select id="absenceType"><option value="Ferie">Ferie</option><option value="Permesso">Permesso</option><option value="Malattia">Malattia</option></select>
+<div class="row"><div><label>Data</label><input id="absenceDate" type="date"></div><div><label>Ore</label><input id="absenceHours" type="number" min="0.25" step="0.25" placeholder="es. 4"></div></div>
+<label>Nota descrittiva (facoltativa)</label><textarea id="absenceNote" placeholder="Es. visita medica, ferie estive..."></textarea>
+<button class="primary wide" id="addAbsence">Salva assenza</button></div>
+<div class="card"><h2>Assenze registrate</h2><div id="absenceList"></div></div>
+</section>
+<section id="report" class="panel">
+<div class="card">
+<div class="report-title"><h2>Report mensile</h2><button class="primary no-print" id="printReport">Crea PDF / Stampa</button></div>
+<label class="no-print">Mese da visualizzare</label><input class="no-print" id="reportMonth" type="month">
+<div id="reportContent"></div>
+</div>
+</section>
+<section id="impostazioni" class="panel">
+<div class="card"><h2>Impostazioni economiche</h2>
+<label>Importo fisso mensile (€)</label><input id="monthlyPay" type="number" min="0" step="0.01" placeholder="es. 1800">
+<label>Costo di un'ora straordinaria (€)</label><input id="overtimeRate" type="number" min="0" step="0.01" placeholder="es. 15">
+<button class="primary wide" id="saveSettings">Salva impostazioni</button>
+<p class="muted">La stima economica del report somma l'importo fisso mensile e il valore degli straordinari. Non applica maggiorazioni, tasse o regole contrattuali ulteriori.</p></div>
+<div class="card"><h2>Regola di calcolo</h2><p class="muted">Dal lunedì al venerdì: le prime 8 ore lavorate al giorno sono ordinarie, quelle successive sono straordinario. Sabato e domenica: tutte le ore lavorate sono considerate straordinario. Le assenze sono conteggiate separatamente e non vengono sommate alle ore lavorate.</p></div>
+<div class="card"><h2>Backup dei dati</h2>
+<button class="primary wide" id="exportData">Salva backup su iCloud Drive</button>
+<p class="muted">Tocca il pulsante e, nel menu Condividi dell’iPhone, scegli “Salva su File” → iCloud Drive. Conserva una copia prima di ogni aggiornamento.</p>
+<hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+<h2>Ripristina un backup</h2>
+<p class="muted">Seleziona il file JSON salvato in File per trasferire qui timbrature, assenze e impostazioni.</p>
+<input id="importFile" type="file" accept=".json,application/json">
+<button class="secondary wide" id="importData">Importa backup JSON</button>
+<p class="notice">L'importazione sostituisce i dati presenti in questa installazione. Prima di procedere, conserva sempre un backup aggiornato.</p>
+</div>
+</section>
+</main>
+<script>
+const KEY='oreStraordinari_v1';
+let data=JSON.parse(localStorage.getItem(KEY)||'{"sessions":[],"absences":[],"settings":{"monthlyPay":0,"overtimeRate":0}}');
+let openSession=null;
+function save(){localStorage.setItem(KEY,JSON.stringify(data));render();}
+function pad(n){return String(n).padStart(2,'0')}
+function roundPunchTime(date){
+ let d=new Date(date);
+ let rounded=Math.round(d.getMinutes()/15)*15;
+ d.setMinutes(rounded,0,0);
+ return d;
+}
+function isoToday(){let d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`}
+function fmt(n){return (Number(n)||0).toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function hours(s){if(!s.end)return 0;return Math.max(0,(new Date(s.end)-new Date(s.start))/3600000)}
+function overtimeBySession(sessions){
+ const byDay=new Map(), result=new Map();
+ sessions.filter(s=>s.end).forEach(s=>{
+  const d=new Date(s.start),key=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+  if(!byDay.has(key))byDay.set(key,[]);
+  byDay.get(key).push(s);
+ });
+ byDay.forEach((items)=>{
+  items.sort((a,b)=>a.start.localeCompare(b.start));
+  const day=new Date(items[0].start).getDay();
+  let ordinaryRemaining=(day===0||day===6)?0:8;
+  items.forEach(s=>{
+   const h=hours(s),ordinary=Math.min(h,ordinaryRemaining);
+   result.set(s,Math.max(0,h-ordinary));
+   ordinaryRemaining=Math.max(0,ordinaryRemaining-ordinary);
+  });
+ });
+ return result;
+}
+function dayOvertime(s,sessions){return overtimeBySession(sessions||[s]).get(s)||0}
+function monthOf(date){return date.slice(0,7)}
+function totals(month){
+ let ss=data.sessions.filter(s=>monthOf(new Date(s.start).getFullYear()+'-'+pad(new Date(s.start).getMonth()+1))===month&&s.end);
+ let overtime=overtimeBySession(ss);
+ let worked=ss.reduce((a,s)=>a+hours(s),0), over=ss.reduce((a,s)=>a+(overtime.get(s)||0),0);
+ let abs=data.absences.filter(a=>monthOf(a.date)===month);
+ return {worked,over,leave:abs.filter(a=>a.type==='Ferie'||a.type==='Permesso').reduce((a,x)=>a+x.hours,0),sick:abs.filter(a=>a.type==='Malattia').reduce((a,x)=>a+x.hours,0),abs,ss};
+}
+
+function renderReport(){
+ const month=document.getElementById('reportMonth')?.value||isoToday().slice(0,7);
+ const target=document.getElementById('reportContent');
+ if(!target) return;
+ const t=totals(month);
+ const sessions=t.ss.slice().sort((a,b)=>a.start.localeCompare(b.start));
+ const abs=t.abs.slice().sort((a,b)=>a.date.localeCompare(b.date));
+ const overtime=overtimeBySession(sessions);
+ const rows=sessions.map(x=>{
+  const start=new Date(x.start), end=new Date(x.end);
+  return `<div class="item"><div><b>${start.toLocaleDateString('it-IT',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'})}</b><small>Entrata ${start.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})} · Uscita ${end.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</small></div><div><b>${fmt(hours(x))} h</b><small>Straordinario ${fmt(overtime.get(x)||0)} h</small></div></div>`;
+ }).join('');
+ const absenceRows=abs.map(a=>`<div class="item"><div><b>${escapeHtml(a.type)}</b><small>${escapeHtml(a.date)}${a.note?' · '+escapeHtml(a.note):''}</small></div><b>${fmt(a.hours)} h</b></div>`).join('');
+ target.innerHTML=`
+  <div class="card">
+   <h3>Riepilogo del mese</h3>
+   <div class="item"><span>Ore lavorate</span><b>${fmt(t.worked)} h</b></div>
+   <div class="item"><span>Ore straordinarie</span><b>${fmt(t.over)} h</b></div>
+   <div class="item"><span>Ferie e permessi</span><b>${fmt(t.leave)} h</b></div>
+   <div class="item"><span>Malattia</span><b>${fmt(t.sick)} h</b></div>
+  </div>
+  <div class="card no-print">
+   <h3>Riepilogo economico indicativo</h3>
+   <div class="item"><span>Importo fisso mensile</span><b>€ ${fmt(data.settings.monthlyPay)}</b></div>
+   <div class="item"><span>Valore straordinari (${fmt(data.settings.overtimeRate)} €/h)</span><b>€ ${fmt(t.over * data.settings.overtimeRate)}</b></div>
+   <div class="item"><strong>Totale indicativo</strong><strong>€ ${fmt(data.settings.monthlyPay + t.over * data.settings.overtimeRate)}</strong></div>
+   <p class="muted">Stima indicativa: non considera maggiorazioni, trattenute, tasse o altre voci contrattuali.</p>
+  </div>
+  <div class="card"><h3>Dettaglio timbrature</h3>${rows||'<p class="muted">Nessuna timbratura completata nel mese selezionato.</p>'}</div>
+  <div class="card"><h3>Ferie, permessi e malattia</h3>${absenceRows||'<p class="muted">Nessuna assenza registrata nel mese selezionato.</p>'}</div>`;
+}
+
+function switchTab(id){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id===id));if(id==='report')renderReport();}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
+function tick(){let d=new Date();document.getElementById('now').textContent=`${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;document.getElementById('today').textContent=d.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'});}
+setInterval(tick,1000);tick();
+function currentOpen(){return data.sessions.find(s=>!s.end)}
+document.getElementById('punch').addEventListener('click',()=>{
+ let s=currentOpen(),now=roundPunchTime(new Date()).toISOString();
+ if(!s){data.sessions.push({id:Date.now(),start:now,end:null});}
+ else{s.end=roundPunchTime(new Date()).toISOString();}
+ save();
+});
+
+function localDateTimeParts(iso){
+ let d=new Date(iso);
+ return {date:`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`,time:`${pad(d.getHours())}:${pad(d.getMinutes())}`};
+}
+function openSessionEditor(id){
+ let s=data.sessions.find(x=>String(x.id)===String(id));if(!s)return;
+ let start=localDateTimeParts(s.start),end=s.end?localDateTimeParts(s.end):{time:''};
+ document.getElementById('editSessionId').value=String(s.id);
+ document.getElementById('editSessionDate').value=start.date;
+ document.getElementById('editSessionStart').value=start.time;
+ document.getElementById('editSessionEnd').value=end.time;
+ document.getElementById('editSessionCard').hidden=false;
+ document.getElementById('editSessionCard').scrollIntoView({behavior:'smooth',block:'center'});
+}
+document.getElementById('cancelSessionEdit').onclick=()=>{document.getElementById('editSessionCard').hidden=true;};
+document.getElementById('saveSessionEdit').onclick=()=>{
+ let id=document.getElementById('editSessionId').value;
+ let s=data.sessions.find(x=>String(x.id)===id);if(!s)return;
+ let date=document.getElementById('editSessionDate').value;
+ let start=document.getElementById('editSessionStart').value;
+ let end=document.getElementById('editSessionEnd').value;
+ if(!date||!start){alert('Inserisci la data e l’ora di entrata.');return;}
+ let startAt=roundPunchTime(new Date(date+'T'+start)),endAt=end?roundPunchTime(new Date(date+'T'+end)):null;
+ if(endAt && !(endAt>startAt)){alert('Dopo l’arrotondamento, l’ora di uscita deve essere successiva all’entrata. Controlla gli orari inseriti.');return;}
+ s.start=startAt.toISOString();s.end=endAt?endAt.toISOString():null;s.manual=true;
+ save();
+ document.getElementById('editSessionCard').hidden=true;
+ alert('Timbratura modificata.');
+};
+function render(){
+ let s=currentOpen(),btn=document.getElementById('punch');
+ btn.textContent=s?'REGISTRA USCITA':'REGISTRA ENTRATA';btn.classList.toggle('out',!!s);
+ document.getElementById('punchStatus').textContent=s?`Entrata registrata alle ${new Date(s.start).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})} — ricordati di registrare l'uscita.`:'Nessuna entrata aperta';
+ let m=totals(isoToday().slice(0,7));document.getElementById('mWorked').textContent=fmt(m.worked);document.getElementById('mOver').textContent=fmt(m.over);document.getElementById('mLeave').textContent=fmt(m.leave);document.getElementById('mSick').textContent=fmt(m.sick);
+ let recent=[...data.sessions].sort((a,b)=>b.start.localeCompare(a.start));
+ document.getElementById('recent').innerHTML=recent.length?recent.map(x=>`<div class="item"><div><b>${new Date(x.start).toLocaleDateString('it-IT')}</b><small>${new Date(x.start).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})} → ${x.end?new Date(x.end).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}):'in corso'}${x.manual?' · inserita manualmente':''}</small></div><div class="recent-actions"><span>${x.end?fmt(hours(x))+' h':'—'}</span><button class="secondary small" data-edit-session="${x.id}">Modifica</button><button class="danger small" data-delete-session="${x.id}">Elimina</button></div></div>`).join(''):'<p class="muted">Ancora nessuna timbratura.</p>';
+ document.querySelectorAll('[data-edit-session]').forEach(b=>b.onclick=()=>openSessionEditor(b.dataset.editSession));
+ document.querySelectorAll('[data-delete-session]').forEach(b=>b.onclick=()=>{
+  const id=b.dataset.deleteSession;
+  const session=data.sessions.find(x=>String(x.id)===String(id));
+  if(!session)return;
+  const date=new Date(session.start).toLocaleDateString('it-IT');
+  const start=new Date(session.start).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
+  const end=session.end?new Date(session.end).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}):'uscita non registrata';
+  if(!confirm(`Vuoi eliminare definitivamente la timbratura del ${date}, ${start} → ${end}?`))return;
+  data.sessions=data.sessions.filter(x=>String(x.id)!==String(id));
+  if(document.getElementById('editSessionId').value===String(id))document.getElementById('editSessionCard').hidden=true;
+  save();
+ });
+ document.getElementById('absenceList').innerHTML=data.absences.length?[...data.absences].sort((a,b)=>b.date.localeCompare(a.date)).map(a=>`<div class="item"><div><b>${a.type} · ${fmt(a.hours)} h</b><small>${a.date}${a.note?' — '+escapeHtml(a.note):''}</small></div><button data-del="${a.id}">Elimina</button></div>`).join(''):'<p class="muted">Nessuna assenza registrata.</p>';
+ document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{data.absences=data.absences.filter(a=>a.id!==Number(b.dataset.del));save()});
+ document.getElementById('monthlyPay').value=data.settings.monthlyPay||'';document.getElementById('overtimeRate').value=data.settings.overtimeRate||'';
+ renderReport();
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+document.getElementById('absenceDate').value=isoToday();
+document.getElementById('manualDate').value=isoToday();
+document.getElementById('addManual').onclick=()=>{
+ let date=document.getElementById('manualDate').value;
+ let start=document.getElementById('manualStart').value;
+ let end=document.getElementById('manualEnd').value;
+ if(!date||!start||!end){alert('Inserisci data, ora di entrata e ora di uscita.');return;}
+ let startAt=roundPunchTime(new Date(date+'T'+start)), endAt=roundPunchTime(new Date(date+'T'+end));
+ if(!(endAt>startAt)){alert("L'ora di uscita deve essere successiva all'ora di entrata. Per turni oltre mezzanotte, registra le timbrature separatamente.");return;}
+ data.sessions.push({id:Date.now(),start:startAt.toISOString(),end:endAt.toISOString(),manual:true});
+ save();
+ alert('Timbratura manuale aggiunta.');
+};
+document.getElementById('addAbsence').onclick=()=>{
+ let h=Number(document.getElementById('absenceHours').value);
+ if(!document.getElementById('absenceDate').value||!h||h<=0){alert('Inserisci una data e un numero di ore valido.');return;}
+ data.absences.push({id:Date.now(),type:document.getElementById('absenceType').value,date:document.getElementById('absenceDate').value,hours:h,note:document.getElementById('absenceNote').value.trim()});
+ document.getElementById('absenceHours').value='';document.getElementById('absenceNote').value='';save();
+};
+document.getElementById('saveSettings').onclick=()=>{
+ data.settings.monthlyPay=Math.max(0,Number(document.getElementById('monthlyPay').value)||0);
+ data.settings.overtimeRate=Math.max(0,Number(document.getElementById('overtimeRate').value)||0);save();alert('Impostazioni salvate.');
+};
+document.getElementById('reportMonth').value=isoToday().slice(0,7);
+document.getElementById('reportMonth').addEventListener('change',renderReport);
+
+document.getElementById('printReport').addEventListener('click',async()=>{
+ // Crea un vero PDF direttamente nell'app: window.print() non è affidabile
+ // quando la PWA iOS è aperta senza barra degli indirizzi.
+ const btn=document.getElementById('printReport');
+ const month=document.getElementById('reportMonth').value||isoToday().slice(0,7);
+ const original=btn.textContent; btn.disabled=true; btn.textContent='Creo il PDF…';
+ try{
+  renderReport();
+  const t=totals(month), lines=[];
+  const [yy,mm]=month.split('-').map(Number);
+  const monthName=new Date(yy,mm-1,1).toLocaleDateString('it-IT',{month:'long',year:'numeric'});
+  lines.push('ORE & STRAORDINARI', 'Report mensile - '+monthName, '',
+   'RIEPILOGO', 'Ore lavorate: '+fmt(t.worked)+' h', 'Ore straordinarie: '+fmt(t.over)+' h',
+   'Ferie / permessi: '+fmt(t.leave)+' h', 'Malattia: '+fmt(t.sick)+' h', '', 'DETTAGLIO TIMBRATURE');
+  const sessions=t.ss.slice().sort((a,b)=>a.start.localeCompare(b.start));
+  const overtime=overtimeBySession(sessions);
+  if(!sessions.length) lines.push('Nessuna timbratura completata nel mese.');
+  sessions.forEach(s=>{
+   const d=new Date(s.start), end=new Date(s.end);
+   lines.push(d.toLocaleDateString('it-IT')+' | Entrata '+d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})+
+    ' | Uscita '+end.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})+' | Ore '+fmt(hours(s))+' | Straord. '+fmt(overtime.get(s)||0));
+  });
+  lines.push('', 'FERIE, PERMESSI E MALATTIA');
+  const abs=t.abs.slice().sort((a,b)=>a.date.localeCompare(b.date));
+  if(!abs.length) lines.push('Nessuna assenza registrata.');
+  abs.forEach(a=>lines.push(a.date+' | '+a.type+' | '+fmt(a.hours)+' h'+(a.note?' | '+a.note:'')));
+  const pdf=makeSimplePdf(lines);
+  const fileName='report-ore-straordinari-'+month+'.pdf';
+  const file=new File([pdf],fileName,{type:'application/pdf'});
+  if(navigator.share && navigator.canShare && navigator.canShare({files:[file]})){
+   await navigator.share({files:[file],title:'Report Ore & Straordinari',text:'Salva il PDF in File oppure invialo.'});
+  }else{
+   const url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download=fileName;document.body.appendChild(a);a.click();a.remove();
+   setTimeout(()=>URL.revokeObjectURL(url),60000);
+   alert('PDF creato. Se non viene salvato automaticamente, apri il menu Condividi e scegli Salva su File.');
+  }
+ }catch(err){
+  if(!err || err.name!=='AbortError') alert('Non sono riuscito a creare il PDF. Riprova e, se il problema continua, avvisami.');
+ }finally{btn.disabled=false;btn.textContent=original;}
+});
+
+function makeSimplePdf(lines){
+ const pages=[]; for(let i=0;i<lines.length;i+=45) pages.push(lines.slice(i,i+45));
+ if(!pages.length) pages.push(['Report Ore & Straordinari']);
+ const objects=[]; const pageIds=[]; const fontId=3;
+ objects[1]='<< /Type /Catalog /Pages 2 0 R >>';
+ objects[fontId]='<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+ const cpMap={'€':0x80,'‚':0x82,'ƒ':0x83,'„':0x84,'…':0x85,'†':0x86,'‡':0x87,'ˆ':0x88,'‰':0x89,'Š':0x8a,'‹':0x8b,'Œ':0x8c,'Ž':0x8e,'‘':0x91,'’':0x92,'“':0x93,'”':0x94,'•':0x95,'–':0x96,'—':0x97,'˜':0x98,'™':0x99,'š':0x9a,'›':0x9b,'œ':0x9c,'ž':0x9e,'Ÿ':0x9f};
+ const pdfText=v=>Array.from(String(v)).map(ch=>{let c=cpMap[ch]??ch.codePointAt(0);return c>=32&&c<=255?String.fromCharCode(c):'?';}).join('').replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)');
+ pages.forEach((page,i)=>{
+  const pageId=4+i*2, contentId=pageId+1; pageIds.push(pageId);
+  let stream=`BT\n/F1 10 Tf\n48 790 Td\n14 TL\n`;
+  page.forEach((line,j)=>{if(j===0 && i===0) stream+=`/F1 16 Tf\n(${pdfText(line)}) Tj\n/F1 10 Tf\nT*\n`; else stream+=`(${pdfText(line)}) Tj\nT*\n`;});
+  stream+='ET';
+  objects[pageId]='<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 '+fontId+' 0 R >> >> /Contents '+contentId+' 0 R >>';
+  objects[contentId]=`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`;
+ });
+ objects[2]='<< /Type /Pages /Kids ['+pageIds.map(id=>id+' 0 R').join(' ')+'] /Count '+pageIds.length+' >>';
+ let pdf='%PDF-1.4\n%âãÏÓ\n', offsets=[0];
+ for(let id=1;id<objects.length;id++){if(!objects[id])continue;offsets[id]=pdf.length;pdf+=`${id} 0 obj\n${objects[id]}\nendobj\n`;}
+ const xref=pdf.length, size=objects.length; pdf+=`xref\n0 ${size}\n0000000000 65535 f \n`;
+ for(let id=1;id<size;id++) pdf+=(offsets[id]||0).toString().padStart(10,'0')+' 00000 n \n';
+ pdf+=`trailer\n<< /Size ${size} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+ const bytes=new Uint8Array(pdf.length); for(let i=0;i<pdf.length;i++) bytes[i]=pdf.charCodeAt(i)&255;
+ return new Blob([bytes],{type:'application/pdf'});
+}
+
+document.getElementById('exportData').onclick=async()=>{
+ let stamp=isoToday(),fileName=`backup-ore-lavoro-${stamp}.json`;
+ let blob=new Blob([JSON.stringify({...data,backupCreatedAt:new Date().toISOString()},null,2)],{type:'application/json'});
+ let file=new File([blob],fileName,{type:'application/json'});
+ try{
+  if(navigator.canShare && navigator.canShare({files:[file]}) && navigator.share){
+   await navigator.share({files:[file],title:'Backup Ore & Straordinari',text:'Salva questo file in File > iCloud Drive.'});
+   return;
+  }
+ }catch(err){if(err && err.name==='AbortError')return;}
+ let url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=fileName;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ alert('Backup creato. Se non compare il menu Condividi, apri il file scaricato e scegli Condividi > Salva su File > iCloud Drive.');
+};
+
+document.getElementById('importData').onclick=async()=>{
+ const picker=document.getElementById('importFile');
+ const file=picker.files && picker.files[0];
+ if(!file){alert('Seleziona prima il file di backup JSON.');return;}
+ try{
+  const parsed=JSON.parse(await file.text());
+  if(!parsed || !Array.isArray(parsed.sessions) || !Array.isArray(parsed.absences) || typeof parsed.settings!=='object' || parsed.settings===null){
+   alert('Il file selezionato non sembra un backup valido di Ore & Straordinari. I dati attuali non sono stati modificati.');return;
+  }
+  if(!confirm(`Importare ${parsed.sessions.length} timbrature e ${parsed.absences.length} assenze? I dati attualmente presenti in questa app saranno sostituiti.`))return;
+  data={sessions:parsed.sessions,absences:parsed.absences,settings:{monthlyPay:Number(parsed.settings.monthlyPay)||0,overtimeRate:Number(parsed.settings.overtimeRate)||0}};
+  localStorage.setItem(KEY,JSON.stringify(data));
+  render();
+  alert('Backup importato correttamente. Controlla le timbrature e le assenze.');
+ }catch(err){alert('Non riesco a leggere il file. Verifica di aver scelto il backup JSON originale. I dati attuali non sono stati modificati.');}
+};
+
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+render();
+</script>
+</body></html>
